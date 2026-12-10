@@ -95,7 +95,7 @@ jobs:
             --bazelUserRoot="$BAZEL_USER_ROOT" \
             --cacheDir="$CACHE_DIR" \
             --overrideXcodeVersion \
-            build \
+            build --continueOnError \
             --configurationPath=/Users/Shared/figram-config.json \
             --codesigningInformationPath=build-system/fake-codesigning \
             --configuration=release_arm64 \

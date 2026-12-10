@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1024px" height="1024px" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg">
+    <title>FiGram</title>
+    <!-- FiGram: chat pufakchasi ichida ko'z (oq siluet, ko'z joyi teshik) -->
+    <path fill="#FFFFFF" fill-rule="evenodd" d="M512 228C710 228 844 348 844 500C844 652 710 772 512 772C468 772 426 766 388 754L256 812C241 819 226 805 232 790L272 692C215 642 180 575 180 500C180 348 314 228 512 228Z M330 500C392 410 448 374 512 374C576 374 632 410 694 500C632 590 576 626 512 626C448 626 392 590 330 500Z M512 408A92 92 0 1 0 512 592A92 92 0 1 0 512 408Z M512 444A56 56 0 1 1 512 556A56 56 0 1 1 512 444Z M534 461A17 17 0 1 0 534 495A17 17 0 1 0 534 461Z"/>
+</svg>

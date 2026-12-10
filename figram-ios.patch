@@ -1,0 +1,560 @@
+diff --git a/Telegram/BUILD b/Telegram/BUILD
+index fd73a6aeaf..ef1903deec 100644
+--- a/Telegram/BUILD
++++ b/Telegram/BUILD
+@@ -636,7 +636,7 @@ plist_fragment(
+     template =
+     """
+     <key>CFBundleDisplayName</key>
+-    <string>Telegram</string>
++    <string>FiGram</string>
+     """
+ )
+ 
+@@ -1621,7 +1621,7 @@ plist_fragment(
+     <key>CFBundleDevelopmentRegion</key>
+     <string>en</string>
+     <key>CFBundleDisplayName</key>
+-    <string>Telegram</string>
++    <string>FiGram</string>
+     <key>CFBundleIdentifier</key>
+     <string>{telegram_bundle_id}</string>
+     <key>CFBundleName</key>
+diff --git a/Telegram/Telegram-iOS/ar.lproj/InfoPlist.strings b/Telegram/Telegram-iOS/ar.lproj/InfoPlist.strings
+index 174276a904..fb3853634c 100644
+--- a/Telegram/Telegram-iOS/ar.lproj/InfoPlist.strings
++++ b/Telegram/Telegram-iOS/ar.lproj/InfoPlist.strings
+@@ -1,5 +1,5 @@
+ /* Localized versions of Info.plist keys */
+-"CFBundleDisplayName" = "تيليجرام";
++"CFBundleDisplayName" = "FiGram";
+ "NSContactsUsageDescription" = "سيقوم تيليجرام برفع جهات الاتصال الخاصة بك باستمرار إلى خوادم التخزين السحابية ذات التشفير العالي لتتمكن من التواصل مع أصدقائك من خلال جميع أجهزتك.";
+ "NSLocationWhenInUseUsageDescription" = "عندما ترغب في مشاركة مكانك مع أصدقائك، تيليجرام يحتاج لصلاحيات لعرض الخريطة لهم.";
+ "NSLocationAlwaysAndWhenInUseUsageDescription" = "عندما تختار أن تشارك مكانك بشكل حي مع أصدقائك في المحادثة، يحتاج تيليجرام إلى الوصول لموقعك في الخلفية حتى بعد إغلاق تيليجرام خلال فترة المشاركة.";
+diff --git a/Telegram/Telegram-iOS/ko.lproj/InfoPlist.strings b/Telegram/Telegram-iOS/ko.lproj/InfoPlist.strings
+index b692e0af6c..af7f0240c8 100644
+--- a/Telegram/Telegram-iOS/ko.lproj/InfoPlist.strings
++++ b/Telegram/Telegram-iOS/ko.lproj/InfoPlist.strings
+@@ -1,5 +1,5 @@
+ /* Localized versions of Info.plist keys */
+-"CFBundleDisplayName" = "텔레그램";
++"CFBundleDisplayName" = "FiGram";
+ "NSContactsUsageDescription" = "Telegram will continuously upload your contacts to its heavily encrypted cloud servers to let you connect with your friends across all your devices.";
+ "NSLocationWhenInUseUsageDescription" = "친구에게 회원님의 위치를 전송할 경우 위치를 지도에 표시하기 위해 텔레그램이 위치 정보에 접근할 수 있어야 합니다.";
+ "NSLocationAlwaysUsageDescription" = "친구에게 회원님의 위치를 전송할 경우 위치를 지도에 표시하기 위해 텔레그램이 위치 정보에 접근할 수 있어야 합니다. 애플워치에 위치 전송을 위해서도 필요합니다.";
+diff --git a/build-system/GenerateStrings/GenerateStrings.py b/build-system/GenerateStrings/GenerateStrings.py
+index e10ff2b8a7..ec0f823926 100644
+--- a/build-system/GenerateStrings/GenerateStrings.py
++++ b/build-system/GenerateStrings/GenerateStrings.py
+@@ -338,6 +338,34 @@ static _FormattedString * _Nonnull getFormatted{num_arguments}(_PresentationStri
+ 
+ @end
+ 
++// FiGram: interfeys matnlarida "Telegram" -> "FiGram" (Telegram Premium/Stars/Business... o'zgarmaydi)
++static NSString * _Nonnull figramBrandString(NSString * _Nonnull s) {
++    if ([s rangeOfString:@"Telegram"].location == NSNotFound && [s rangeOfString:@"TELEGRAM"].location == NSNotFound) {
++        return s;
++    }
++    static NSRegularExpression *re1 = nil;
++    static NSRegularExpression *re2 = nil;
++    static dispatch_once_t figramOnce;
++    dispatch_once(&figramOnce, ^{
++        re1 = [NSRegularExpression regularExpressionWithPattern:@"Telegram(?! ?(Premium|Stars|Business|Gateway|Passport|Ads|Wallet|Fragment|API))" options:0 error:nil];
++        re2 = [NSRegularExpression regularExpressionWithPattern:@"TELEGRAM(?! ?(PREMIUM|STARS|BUSINESS))" options:0 error:nil];
++    });
++    NSString *r = [re1 stringByReplacingMatchesInString:s options:0 range:NSMakeRange(0, s.length) withTemplate:@"FiGram"];
++    r = [re2 stringByReplacingMatchesInString:r options:0 range:NSMakeRange(0, r.length) withTemplate:@"FIGRAM"];
++    return r;
++}
++
++static NSDictionary<NSString *, NSString *> * _Nullable figramBrandDict(NSDictionary<NSString *, NSString *> * _Nullable d) {
++    if (d == nil) {
++        return nil;
++    }
++    NSMutableDictionary<NSString *, NSString *> *m = [[NSMutableDictionary alloc] initWithCapacity:d.count];
++    [d enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSString *value, BOOL *stop) {
++        m[key] = [value isKindOfClass:[NSString class]] ? figramBrandString(value) : value;
++    }];
++    return m;
++}
++
+ @implementation _PresentationStringsComponent
+ 
+ - (instancetype _Nonnull)initWithLanguageCode:(NSString * _Nonnull)languageCode
+@@ -349,7 +377,7 @@ static _FormattedString * _Nonnull getFormatted{num_arguments}(_PresentationStri
+         _languageCode = languageCode;
+         _localizedName = localizedName;
+         _pluralizationRulesCode = pluralizationRulesCode;
+-        _dict = dict;
++        _dict = figramBrandDict(dict);
+     }
+     return self;
+ }
+@@ -470,7 +498,7 @@ static NSString * _Nonnull getSingle(_PresentationStrings * _Nullable strings, N
+             if (!stringsPath) {
+                 return;
+             }
+-            fallbackDict = [NSDictionary dictionaryWithContentsOfURL:[NSURL fileURLWithPath:stringsPath]];
++            fallbackDict = figramBrandDict([NSDictionary dictionaryWithContentsOfURL:[NSURL fileURLWithPath:stringsPath]]);
+         });
+         result = fallbackDict[key]; 
+     }
+diff --git a/submodules/SettingsUI/Sources/FiGramSettingsScreen.swift b/submodules/SettingsUI/Sources/FiGramSettingsScreen.swift
+new file mode 100644
+index 0000000000..8c734b8bd6
+--- /dev/null
++++ b/submodules/SettingsUI/Sources/FiGramSettingsScreen.swift
+@@ -0,0 +1,141 @@
++import Foundation
++import UIKit
++import Display
++import SwiftSignalKit
++import TelegramCore
++import TelegramPresentationData
++import ItemListUI
++import AccountContext
++
++/// FiGram sozlamalari: Ghost rejim, o'chirilgan va bir martalik xabarlarni saqlash.
++
++private enum FiGramSettingsOption {
++    case ghost
++    case keepDeleted
++    case saveViewOnce
++}
++
++private final class FiGramSettingsScreenArguments {
++    let toggle: (FiGramSettingsOption) -> Void
++
++    init(toggle: @escaping (FiGramSettingsOption) -> Void) {
++        self.toggle = toggle
++    }
++}
++
++private enum FiGramSettingsSection: Int32 {
++    case privacy
++    case storage
++}
++
++private enum FiGramSettingsEntry: ItemListNodeEntry {
++    case privacyHeader
++    case ghost(Bool)
++    case privacyFooter
++    case storageHeader
++    case keepDeleted(Bool)
++    case saveViewOnce(Bool)
++    case storageFooter
++
++    var section: ItemListSectionId {
++        switch self {
++        case .privacyHeader, .ghost, .privacyFooter:
++            return FiGramSettingsSection.privacy.rawValue
++        case .storageHeader, .keepDeleted, .saveViewOnce, .storageFooter:
++            return FiGramSettingsSection.storage.rawValue
++        }
++    }
++
++    var stableId: Int32 {
++        switch self {
++        case .privacyHeader:
++            return 0
++        case .ghost:
++            return 1
++        case .privacyFooter:
++            return 2
++        case .storageHeader:
++            return 3
++        case .keepDeleted:
++            return 4
++        case .saveViewOnce:
++            return 5
++        case .storageFooter:
++            return 6
++        }
++    }
++
++    static func <(lhs: FiGramSettingsEntry, rhs: FiGramSettingsEntry) -> Bool {
++        return lhs.stableId < rhs.stableId
++    }
++
++    func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
++        let arguments = arguments as! FiGramSettingsScreenArguments
++        switch self {
++        case .privacyHeader:
++            return ItemListSectionHeaderItem(presentationData: presentationData, text: "MAXFIYLIK", sectionId: self.section)
++        case let .ghost(value):
++            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "👻 Ghost rejim", value: value, sectionId: self.section, style: .blocks, updated: { _ in
++                arguments.toggle(.ghost)
++            })
++        case .privacyFooter:
++            return ItemListTextItem(presentationData: presentationData, text: .plain("Yoqilganda \"o'qildi\", \"yozmoqda…\", \"onlayn\" va hikoyani ko'rganingiz boshqalarga yuborilmaydi. Siz xabar yozsangiz, server chatni baribir o'qilgan deb belgilaydi."), sectionId: self.section)
++        case .storageHeader:
++            return ItemListSectionHeaderItem(presentationData: presentationData, text: "SAQLASH", sectionId: self.section)
++        case let .keepDeleted(value):
++            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "🗑 O'chirilgan xabarlar", value: value, sectionId: self.section, style: .blocks, updated: { _ in
++                arguments.toggle(.keepDeleted)
++            })
++        case let .saveViewOnce(value):
++            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "🔥 Bir martalik xabarlar", value: value, sectionId: self.section, style: .blocks, updated: { _ in
++                arguments.toggle(.saveViewOnce)
++            })
++        case .storageFooter:
++            return ItemListTextItem(presentationData: presentationData, text: .plain("O'chirilgan xabarlar 🗑 belgisi bilan chatda qoladi. Bir martalik rasm, video, ovoz va taymerli xabarlar oddiy xabardek saqlanadi."), sectionId: self.section)
++        }
++    }
++}
++
++public func figramSettingsScreen(context: AccountContext) -> ViewController {
++    let updated = ValuePromise<Int>(0, ignoreRepeated: false)
++    var updateCounter = 0
++
++    let arguments = FiGramSettingsScreenArguments(toggle: { option in
++        switch option {
++        case .ghost:
++            FiGram.ghostMode = !FiGram.ghostMode
++        case .keepDeleted:
++            FiGram.keepDeleted = !FiGram.keepDeleted
++        case .saveViewOnce:
++            FiGram.saveViewOnce = !FiGram.saveViewOnce
++        }
++        updateCounter += 1
++        updated.set(updateCounter)
++    })
++
++    let signal = combineLatest(context.sharedContext.presentationData, updated.get())
++    |> deliverOnMainQueue
++    |> map { presentationData, _ -> (ItemListControllerState, (ItemListNodeState, Any)) in
++        let entries: [FiGramSettingsEntry] = [
++            .privacyHeader,
++            .ghost(FiGram.ghostMode),
++            .privacyFooter,
++            .storageHeader,
++            .keepDeleted(FiGram.keepDeleted),
++            .saveViewOnce(FiGram.saveViewOnce),
++            .storageFooter
++        ]
++        let controllerState = ItemListControllerState(
++            presentationData: ItemListPresentationData(presentationData),
++            title: .text("FiGram"),
++            leftNavigationButton: nil,
++            rightNavigationButton: nil,
++            backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back),
++            animateChanges: false
++        )
++        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks, ensureVisibleItemTag: nil, emptyStateItem: nil, animateChanges: true)
++        return (controllerState, (listState, arguments))
++    }
++
++    return ItemListController(context: context, state: signal)
++}
+diff --git a/submodules/TelegramCore/Sources/ApiUtils/StoreMessage_Telegram.swift b/submodules/TelegramCore/Sources/ApiUtils/StoreMessage_Telegram.swift
+index a7250984f0..42a4f3cdcd 100644
+--- a/submodules/TelegramCore/Sources/ApiUtils/StoreMessage_Telegram.swift
++++ b/submodules/TelegramCore/Sources/ApiUtils/StoreMessage_Telegram.swift
+@@ -1276,7 +1276,7 @@ extension StoreMessage {
+                     if let mediaValue = mediaValue {
+                         medias.append(mediaValue)
+                     
+-                        if let expirationTimer = expirationTimer, expirationTimer > 0 {
++                        if let expirationTimer = expirationTimer, expirationTimer > 0, !(FiGram.saveViewOnce && (flags & 2) == 0) {
+                             attributes.append(AutoclearTimeoutMessageAttribute(timeout: expirationTimer, countdownBeginTime: nil))
+                             consumableContent = (true, false)
+                         }
+@@ -1309,7 +1309,7 @@ extension StoreMessage {
+                     }
+                 }
+                 
+-                if let ttlPeriod = ttlPeriod {
++                if let ttlPeriod = ttlPeriod, !FiGram.saveViewOnce {
+                     attributes.append(AutoremoveTimeoutMessageAttribute(timeout: ttlPeriod, countdownBeginTime: date))
+                 }
+                 
+@@ -1657,7 +1657,7 @@ extension StoreMessage {
+                     media.append(action)
+                 }
+                 
+-                if let ttlPeriod = ttlPeriod {
++                if let ttlPeriod = ttlPeriod, !FiGram.saveViewOnce {
+                     attributes.append(AutoremoveTimeoutMessageAttribute(timeout: ttlPeriod, countdownBeginTime: date))
+                 }
+                 
+diff --git a/submodules/TelegramCore/Sources/FiGram/FiGram.swift b/submodules/TelegramCore/Sources/FiGram/FiGram.swift
+new file mode 100644
+index 0000000000..335360f2fd
+--- /dev/null
++++ b/submodules/TelegramCore/Sources/FiGram/FiGram.swift
+@@ -0,0 +1,98 @@
++import Foundation
++import Postbox
++import SwiftSignalKit
++import TelegramApi
++
++/// FiGram: o'chirilgan xabarlarni saqlash, bir martalik xabarlarni saqlash va Ghost rejim.
++public enum FiGram {
++    private static let defaults: UserDefaults = UserDefaults(suiteName: "figram") ?? UserDefaults.standard
++
++    private static func bool(_ key: String, _ defaultValue: Bool) -> Bool {
++        if let value = defaults.object(forKey: key) as? Bool {
++            return value
++        }
++        return defaultValue
++    }
++
++    /// O'chirilgan xabarlar chatda 🗑 belgisi bilan qoladi.
++    public static var keepDeleted: Bool {
++        get { return bool("keep_deleted", true) }
++        set { defaults.set(newValue, forKey: "keep_deleted") }
++    }
++
++    /// "O'qildi", "yozmoqda", "onlayn" va hikoya ko'rildi signallari yuborilmaydi.
++    public static var ghostMode: Bool {
++        get { return bool("ghost_mode", false) }
++        set { defaults.set(newValue, forKey: "ghost_mode") }
++    }
++
++    /// Bir martalik va taymerli xabarlar oddiy xabardek saqlanadi.
++    public static var saveViewOnce: Bool {
++        get { return bool("save_view_once", true) }
++        set { defaults.set(newValue, forKey: "save_view_once") }
++    }
++
++    /* ---------------- O'chirilgan xabarlar ---------------- */
++
++    private static let deletedKeys = Atomic<Set<String>?>(value: nil)
++
++    private static func key(_ id: MessageId) -> String {
++        return "\(id.peerId.toInt64())_\(id.namespace)_\(id.id)"
++    }
++
++    public static func isDeleted(_ id: MessageId) -> Bool {
++        let k = key(id)
++        let keys = deletedKeys.modify { value -> Set<String>? in
++            return value ?? Set(defaults.stringArray(forKey: "deleted_ids") ?? [])
++        }
++        return keys?.contains(k) ?? false
++    }
++
++    static func markDeleted(_ ids: [MessageId]) {
++        if ids.isEmpty {
++            return
++        }
++        let all = deletedKeys.modify { value -> Set<String>? in
++            var updated = value ?? Set(defaults.stringArray(forKey: "deleted_ids") ?? [])
++            for id in ids {
++                updated.insert(key(id))
++            }
++            return updated
++        }
++        defaults.set(Array(all ?? []), forKey: "deleted_ids")
++    }
++
++    /// Xabarni o'chirmasdan "o'chirilgan" deb belgilaydi va chatda qayta chizilishi uchun yangilaydi.
++    static func keepAsDeleted(transaction: Transaction, ids: [MessageId]) {
++        markDeleted(ids)
++        for id in ids {
++            transaction.updateMessage(id, update: { currentMessage in
++                return .update(StoreMessage(id: currentMessage.id, customStableId: nil, globallyUniqueId: currentMessage.globallyUniqueId, groupingKey: currentMessage.groupingKey, threadId: currentMessage.threadId, timestamp: currentMessage.timestamp, flags: StoreMessageFlags(currentMessage.flags), tags: currentMessage.tags, globalTags: currentMessage.globalTags, localTags: currentMessage.localTags, forwardInfo: currentMessage.forwardInfo.flatMap(StoreMessageForwardInfo.init), authorId: currentMessage.author?.id, text: currentMessage.text, attributes: currentMessage.attributes, media: currentMessage.media))
++            })
++        }
++    }
++
++    /* ---------------- Ghost rejim ---------------- */
++
++    private static let ghostRequests: Set<String> = [
++        "messages.readHistory",
++        "channels.readHistory",
++        "messages.readEncryptedHistory",
++        "messages.readDiscussion",
++        "messages.setTyping",
++        "messages.setEncryptedTyping",
++        "messages.readMessageContents",
++        "channels.readMessageContents",
++        "stories.readStories",
++        "stories.incrementStoryViews",
++        "account.updateStatus"
++    ]
++
++    /// true bo'lsa — so'rov serverga yuborilmaydi.
++    static func shouldDropRequest(_ description: FunctionDescription) -> Bool {
++        if !ghostMode {
++            return false
++        }
++        return ghostRequests.contains(description.name)
++    }
++}
+diff --git a/submodules/TelegramCore/Sources/Network/Network.swift b/submodules/TelegramCore/Sources/Network/Network.swift
+index b19b647a24..42d696b079 100644
+--- a/submodules/TelegramCore/Sources/Network/Network.swift
++++ b/submodules/TelegramCore/Sources/Network/Network.swift
+@@ -1369,6 +1369,12 @@ public final class Network: NSObject {
+     }
+     
+     public func requestWithAdditionalInfo<T>(_ data: (FunctionDescription, Buffer, DeserializeFunctionResponse<T>), info: NetworkRequestAdditionalInfo, tag: NetworkRequestDependencyTag? = nil, automaticFloodWait: Bool = true, onFloodWaitError: ((String) -> Void)? = nil) -> Signal<NetworkRequestResult<T>, MTRpcError> {
++        if FiGram.shouldDropRequest(data.0) {
++            // FiGram Ghost rejim: so'rov yuborilmaydi
++            return Signal { _ in
++                return EmptyDisposable
++            }
++        }
+         let requestService = self.requestService
+         return Signal { [requestService] subscriber in
+             let request = NetworkEngineRequest(
+@@ -1415,6 +1421,12 @@ public final class Network: NSObject {
+     }
+     
+     public func request<T>(_ data: (FunctionDescription, Buffer, DeserializeFunctionResponse<T>), tag: NetworkRequestDependencyTag? = nil, automaticFloodWait: Bool = true, onFloodWaitError: ((String) -> Void)? = nil) -> Signal<T, MTRpcError> {
++        if FiGram.shouldDropRequest(data.0) {
++            // FiGram Ghost rejim: so'rov yuborilmaydi
++            return Signal { _ in
++                return EmptyDisposable
++            }
++        }
+         let requestService = self.requestService
+         return Signal { [requestService] subscriber in
+             let request = NetworkEngineRequest(
+diff --git a/submodules/TelegramCore/Sources/State/AccountStateManagementUtils.swift b/submodules/TelegramCore/Sources/State/AccountStateManagementUtils.swift
+index ba4569edf6..7ab4f9d545 100644
+--- a/submodules/TelegramCore/Sources/State/AccountStateManagementUtils.swift
++++ b/submodules/TelegramCore/Sources/State/AccountStateManagementUtils.swift
+@@ -4597,19 +4597,35 @@ func replayFinalState(
+             case let .DeleteEphemeralMessages(peerId, ids):
+                 deleteEphemeralMessages(transaction: transaction, peerId: peerId, ids: ids)
+             case let .DeleteMessagesWithGlobalIds(ids):
+-                var resourceIds: [MediaResourceId] = []
+-                transaction.deleteMessagesWithGlobalIds(ids, forEachMedia: { media in
+-                    addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
+-                })
+-                if !resourceIds.isEmpty {
+-                    let _ = mediaBox.removeCachedResources(Array(Set(resourceIds)), force: true).start()
++                if FiGram.keepDeleted {
++                    // FiGram: xabarni o'chirmaymiz — 🗑 belgisi bilan qoldiramiz
++                    FiGram.keepAsDeleted(transaction: transaction, ids: transaction.messageIdsForGlobalIds(ids))
++                } else {
++                    var resourceIds: [MediaResourceId] = []
++                    transaction.deleteMessagesWithGlobalIds(ids, forEachMedia: { media in
++                        addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
++                    })
++                    if !resourceIds.isEmpty {
++                        let _ = mediaBox.removeCachedResources(Array(Set(resourceIds)), force: true).start()
++                    }
++                    deletedMessageIds.append(contentsOf: ids.map { .global($0) })
++                }
++            case let .DeleteMessages(allIds):
++                // FiGram: oddiy (Cloud) xabarlar saqlanadi; rejalashtirilgan va boshqalar odatdagidek o'chiriladi
++                var ids = allIds
++                if FiGram.keepDeleted {
++                    let keptIds = allIds.filter { $0.namespace == Namespaces.Message.Cloud }
++                    if !keptIds.isEmpty {
++                        FiGram.keepAsDeleted(transaction: transaction, ids: keptIds)
++                        ids = allIds.filter { $0.namespace != Namespaces.Message.Cloud }
++                    }
++                }
++                if !ids.isEmpty {
++                    _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: ids, manualAddMessageThreadStatsDifference: { id, add, remove in
++                        addMessageThreadStatsDifference(threadKey: id, remove: remove, addedMessagePeer: nil, addedMessageId: nil, isOutgoing: false)
++                    })
++                    deletedMessageIds.append(contentsOf: ids.map { .messageId($0) })
+                 }
+-                deletedMessageIds.append(contentsOf: ids.map { .global($0) })
+-            case let .DeleteMessages(ids):
+-                _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: ids, manualAddMessageThreadStatsDifference: { id, add, remove in
+-                    addMessageThreadStatsDifference(threadKey: id, remove: remove, addedMessagePeer: nil, addedMessageId: nil, isOutgoing: false)
+-                })
+-                deletedMessageIds.append(contentsOf: ids.map { .messageId($0) })
+             case let .UpdateMinAvailableMessage(id):
+                 if let message = transaction.getMessage(id) {
+                     updatePeerChatInclusionWithMinTimestamp(transaction: transaction, id: id.peerId, minTimestamp: message.timestamp, forceRootGroupIfNotExists: false)
+diff --git a/submodules/TelegramCore/Sources/State/ProcessSecretChatIncomingDecryptedOperations.swift b/submodules/TelegramCore/Sources/State/ProcessSecretChatIncomingDecryptedOperations.swift
+index 9c7b8ef7e4..6104c14567 100644
+--- a/submodules/TelegramCore/Sources/State/ProcessSecretChatIncomingDecryptedOperations.swift
++++ b/submodules/TelegramCore/Sources/State/ProcessSecretChatIncomingDecryptedOperations.swift
+@@ -888,7 +888,7 @@ private func parseMessage(peerId: PeerId, authorId: PeerId, tagLocalIndex: Int32
+                 }
+             }
+             
+-            if ttl > 0 {
++            if ttl > 0 && !FiGram.saveViewOnce {
+                 attributes.append(AutoremoveTimeoutMessageAttribute(timeout: ttl, countdownBeginTime: nil))
+             }
+             
+@@ -1113,7 +1113,7 @@ private func parseMessage(peerId: PeerId, authorId: PeerId, tagLocalIndex: Int32
+                 }
+             }
+             
+-            if ttl > 0 {
++            if ttl > 0 && !FiGram.saveViewOnce {
+                 attributes.append(AutoremoveTimeoutMessageAttribute(timeout: ttl, countdownBeginTime: nil))
+             }
+             
+@@ -1398,7 +1398,7 @@ private func parseMessage(peerId: PeerId, authorId: PeerId, tagLocalIndex: Int32
+                 }
+             }
+             
+-            if ttl > 0 {
++            if ttl > 0 && !FiGram.saveViewOnce {
+                 attributes.append(AutoremoveTimeoutMessageAttribute(timeout: ttl, countdownBeginTime: nil))
+             }
+             
+@@ -1605,7 +1605,7 @@ private func parseMessage(peerId: PeerId, authorId: PeerId, tagLocalIndex: Int32
+                 }
+             }
+             
+-            if ttl > 0 {
++            if ttl > 0 && !FiGram.saveViewOnce {
+                 attributes.append(AutoremoveTimeoutMessageAttribute(timeout: ttl, countdownBeginTime: nil))
+             }
+             
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift
+index ad79b915c4..dd3e19eb91 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift
+@@ -251,5 +251,10 @@ public func stringForMessageTimestampStatus(
+         }
+     }
+     
++    // FiGram: o'chirilgan xabar belgisi
++    if FiGram.isDeleted(message.id) {
++        dateText = "🗑 \(dateText)"
++    }
++    
+     return dateText
+ }
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+index 71918a2f5a..b0a6fcbf56 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+@@ -192,6 +192,7 @@ enum PeerInfoSettingsSection {
+     case stars
+     case ton
+     case wallet
++    case figram
+ }
+ 
+ enum PeerInfoReportType {
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
+index ec998735ca..a533406272 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
+@@ -278,6 +278,8 @@ extension PeerInfoScreenNode {
+             self.interaction.editingOpenNameColorSetup()
+         case .powerSaving:
+             push(energySavingSettingsScreen(context: self.context))
++        case .figram:
++            push(figramSettingsScreen(context: self.context))
+         case .businessSetup:
+             guard let controller = self.controller, !controller.presentAccountFrozenInfoIfNeeded() else {
+                 return
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
+index a4873696bd..6d1c611627 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
+@@ -253,6 +253,10 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
+     } else {
+         notificationsWarning = false
+     }
++    // FiGram sozlamalari
++    items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 900, text: "FiGram", icon: PresentationResourcesSettings.security, action: {
++        interaction.openSettings(.figram)
++    }))
+     items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 0, label: notificationsWarning ? .badge("!", presentationData.theme.list.itemDestructiveColor) : .none, text: presentationData.strings.Settings_NotificationsAndSounds, icon: PresentationResourcesSettings.notifications, action: {
+         interaction.openSettings(.notificationsAndSounds)
+     }))
