@@ -102,7 +102,7 @@ jobs:
             --configuration=release_arm64 \
             --buildNumber="$((100000 + GITHUB_RUN_NUMBER))"
           mkdir -p "$GITHUB_WORKSPACE/out"
-          IPA=$(ls bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa | head -1)
+          IPA=bazel-bin/Telegram/Telegram.ipa; [ -f "$IPA" ] || IPA=$(find -L bazel-out -path "*/bin/Telegram/Telegram.ipa" | head -1)
           cp "$IPA" "$GITHUB_WORKSPACE/out/FiGram.ipa"
           ls -la "$GITHUB_WORKSPACE/out"
 
