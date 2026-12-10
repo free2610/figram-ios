@@ -79,11 +79,11 @@ jobs:
           }
           JSON
 
-      - name: Bazel keshi
-        uses: actions/cache@v4
+      - name: Bazel keshi (tiklash)
+        uses: actions/cache/restore@v4
         with:
           path: /Users/Shared/bazel-cache
-          key: bazel-${{ hashFiles('TELEGRAM_IOS_COMMIT') }}-${{ github.sha }}
+          key: bazel-${{ hashFiles('TELEGRAM_IOS_COMMIT') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             bazel-${{ hashFiles('TELEGRAM_IOS_COMMIT') }}-
 
@@ -105,6 +105,14 @@ jobs:
           IPA=$(ls bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa | head -1)
           cp "$IPA" "$GITHUB_WORKSPACE/out/FiGram.ipa"
           ls -la "$GITHUB_WORKSPACE/out"
+
+      # Build muvaffaqiyatsiz bo'lsa ham keshni saqlaymiz — keyingi urinish tezroq bo'ladi
+      - name: Bazel keshi (saqlash)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /Users/Shared/bazel-cache
+          key: bazel-${{ hashFiles('TELEGRAM_IOS_COMMIT') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       # IPA ichida API kalitlar bor — repo public bo'lgani uchun parol bilan shifrlangan ZIP qilib yuklaymiz.
       # Parol: sizning TG_API_HASH qiymatingiz.
