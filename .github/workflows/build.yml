@@ -1,0 +1,124 @@
+# FiGram iOS: rasmiy Telegram-iOS (pinned commit) + FiGram patch -> IPA
+# API kalitlar: Settings -> Secrets and variables -> Actions -> TG_API_ID, TG_API_HASH
+# Kalitlar bo'lmasa — faqat sinov build (IPA yuklanmaydi).
+name: Build FiGram iOS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 330
+    env:
+      SRC: /Users/Shared/telegram-ios
+      BAZEL_USER_ROOT: /private/var/tmp/_bazel_figram
+      CACHE_DIR: /Users/Shared/bazel-cache
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode 26.6
+        run: |
+          X=$(ls -d /Applications/Xcode_26.6*.app | sort -V | tail -1)
+          echo "Xcode: $X"
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+
+      - name: Telegram-iOS manba kodi va FiGram patch
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /Users/Shared && sudo chown "$USER" /Users/Shared
+          git init -q "$SRC" && cd "$SRC"
+          git remote add origin https://github.com/TelegramMessenger/Telegram-iOS.git
+          git fetch -q --depth 1 origin "$(cat "$GITHUB_WORKSPACE/TELEGRAM_IOS_COMMIT")"
+          git checkout -q FETCH_HEAD
+          git submodule update --init --recursive --depth 1 --jobs 8
+          if [ -s "$GITHUB_WORKSPACE/figram-ios.patch" ]; then
+            git apply --whitespace=nowarn "$GITHUB_WORKSPACE/figram-ios.patch"
+            echo "FiGram patch qo'llandi"
+          fi
+          # FiGram resurslari (ikonka va h.k.)
+          if [ -d "$GITHUB_WORKSPACE/assets" ] && [ -x "$GITHUB_WORKSPACE/assets/install.sh" ]; then
+            "$GITHUB_WORKSPACE/assets/install.sh" "$SRC"
+          fi
+
+      - name: Sozlama
+        env:
+          TG_API_ID: ${{ secrets.TG_API_ID || vars.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH || vars.TG_API_HASH }}
+        run: |
+          if [ -n "${TG_API_ID:-}" ] && [ -n "${TG_API_HASH:-}" ]; then
+            echo "HAS_KEYS=1" >> "$GITHUB_ENV"; ID="$TG_API_ID"; HASH="$TG_API_HASH"
+          else
+            echo "::warning::TG_API_ID/TG_API_HASH yo'q — sinov build (IPA yuklanmaydi)"
+            echo "HAS_KEYS=0" >> "$GITHUB_ENV"; ID=1; HASH=00000000000000000000000000000000
+          fi
+          cat > /Users/Shared/figram-config.json <<JSON
+          {
+            "bundle_id": "ph.telegra.Telegraph",
+            "api_id": "$ID",
+            "api_hash": "$HASH",
+            "team_id": "C67CF9S4VU",
+            "is_internal_build": "false",
+            "is_appstore_build": "false",
+            "appstore_id": "0",
+            "app_specific_url_scheme": "tg",
+            "premium_iap_product_id": "",
+            "enable_siri": false,
+            "enable_icloud": false
+          }
+          JSON
+
+      - name: Bazel keshi
+        uses: actions/cache@v4
+        with:
+          path: /Users/Shared/bazel-cache
+          key: bazel-${{ hashFiles('TELEGRAM_IOS_COMMIT') }}-${{ github.sha }}
+          restore-keys: |
+            bazel-${{ hashFiles('TELEGRAM_IOS_COMMIT') }}-
+
+      - name: Build (IPA)
+        run: |
+          set -euo pipefail
+          cd "$SRC"
+          python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
+          python3 -u build-system/Make/Make.py \
+            --bazelUserRoot="$BAZEL_USER_ROOT" \
+            --cacheDir="$CACHE_DIR" \
+            --overrideXcodeVersion \
+            build \
+            --configurationPath=/Users/Shared/figram-config.json \
+            --codesigningInformationPath=build-system/fake-codesigning \
+            --configuration=release_arm64 \
+            --buildNumber="$((100000 + GITHUB_RUN_NUMBER))"
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          IPA=$(ls bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa | head -1)
+          cp "$IPA" "$GITHUB_WORKSPACE/out/FiGram.ipa"
+          ls -la "$GITHUB_WORKSPACE/out"
+
+      # IPA ichida API kalitlar bor — repo public bo'lgani uchun parol bilan shifrlangan ZIP qilib yuklaymiz.
+      # Parol: sizning TG_API_HASH qiymatingiz.
+      - name: Shifrlangan ZIP
+        if: env.HAS_KEYS == '1'
+        env:
+          TG_API_HASH: ${{ secrets.TG_API_HASH || vars.TG_API_HASH }}
+        run: cd "$GITHUB_WORKSPACE/out" && zip -q -P "$TG_API_HASH" FiGram-iOS.zip FiGram.ipa && rm FiGram.ipa && ls -la
+
+      - uses: softprops/action-gh-release@v2
+        if: env.HAS_KEYS == '1'
+        with:
+          tag_name: ios-${{ github.run_number }}
+          name: FiGram iOS (${{ github.run_number }})
+          body: |
+            FiGram iOS — imzolanmagan IPA (Sideloadly bilan imzolang).
+            ZIP paroli: sizning TG_API_HASH qiymatingiz.
+          files: out/FiGram-iOS.zip
