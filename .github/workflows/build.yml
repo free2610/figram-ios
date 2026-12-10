@@ -68,6 +68,7 @@ jobs:
             "api_id": "$ID",
             "api_hash": "$HASH",
             "team_id": "C67CF9S4VU",
+            "app_center_id": "0",
             "is_internal_build": "false",
             "is_appstore_build": "false",
             "appstore_id": "0",
